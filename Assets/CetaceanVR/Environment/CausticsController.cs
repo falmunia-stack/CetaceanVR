@@ -5,44 +5,34 @@ namespace CetaceanVR.Environment
     [ExecuteAlways]
     public class CausticsController : MonoBehaviour
     {
+        public OceanSettings settings;
         public Renderer targetRenderer;
         public Material causticsMaterial;
 
-        [Header("Motion")]
-        public Vector2 scrollSpeed = new Vector2(0.015f, 0.01f);
-        public Vector2 tiling = new Vector2(20f, 20f);
+        Vector2 offset;
 
-        [Header("Visibility")]
-        [Range(0f, 1f)]
-        public float alpha = 0.12f;
+        void OnEnable() => Apply();
 
-        private Vector2 offset;
-
-        private void OnEnable()
+        void Update()
         {
+            if (settings == null || causticsMaterial == null) return;
+
+            offset += Vector2.one * settings.causticsSpeed * Time.deltaTime;
             Apply();
         }
 
-        private void Update()
-        {
-            if (causticsMaterial == null) return;
-
-            offset += scrollSpeed * Time.deltaTime;
-            Apply();
-        }
-
-        private void Apply()
+        void Apply()
         {
             if (targetRenderer != null && causticsMaterial != null)
                 targetRenderer.sharedMaterial = causticsMaterial;
 
-            if (causticsMaterial == null) return;
+            if (settings == null || causticsMaterial == null) return;
 
-            causticsMaterial.mainTextureScale = tiling;
+            causticsMaterial.mainTextureScale = settings.causticsTiling;
             causticsMaterial.mainTextureOffset = offset;
 
             Color c = causticsMaterial.color;
-            c.a = alpha;
+            c.a = settings.causticsStrength;
             causticsMaterial.color = c;
         }
     }

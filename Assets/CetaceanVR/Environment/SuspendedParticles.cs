@@ -3,58 +3,67 @@ using UnityEngine;
 namespace CetaceanVR.Environment
 {
     [ExecuteAlways]
+    [RequireComponent(typeof(ParticleSystem))]
     public class SuspendedParticles : MonoBehaviour
     {
-        public int particleCount = 350;
-        public float areaSize = 35f;
-        public float areaHeight = 18f;
-        public float particleSize = 0.035f;
-        public Color particleColor = new Color(0.75f, 0.95f, 1f, 0.18f);
+        public Transform viewer;
 
-        private ParticleSystem ps;
-        private Material particleMaterial;
+        [Header("Particles")]
+        public int maxParticles = 1200;
+        public float radius = 18f;
+        public float verticalRange = 10f;
 
-        private void OnEnable()
-        {
-            Setup();
-        }
+        public float startSize = 0.025f;
+        public float speed = 0.015f;
+        public Color color = new Color(0.78f, 0.9f, 1f, 0.18f);
 
-        private void Setup()
+        ParticleSystem ps;
+
+        void OnEnable()
         {
             ps = GetComponent<ParticleSystem>();
-            if (ps == null) ps = gameObject.AddComponent<ParticleSystem>();
+            Configure();
+        }
+
+        void Update()
+        {
+            if (viewer != null)
+                transform.position = viewer.position;
+
+            Configure();
+        }
+
+        void Configure()
+        {
+            if (ps == null) return;
 
             var main = ps.main;
-            main.loop = true;
-            main.startLifetime = 60f;
-            main.startSpeed = 0.015f;
-            main.startSize = particleSize;
-            main.startColor = particleColor;
-            main.maxParticles = particleCount;
+            main.maxParticles = maxParticles;
+            main.startLifetime = 90f;
+            main.startSpeed = speed;
+            main.startSize = startSize;
+            main.startColor = color;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = true;
+            main.loop = true;
 
             var emission = ps.emission;
-            emission.rateOverTime = particleCount / 20f;
+            emission.rateOverTime = maxParticles / 90f;
 
             var shape = ps.shape;
+            shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(areaSize, areaHeight, areaSize);
+            shape.scale = new Vector3(radius * 2f, verticalRange, radius * 2f);
 
-            var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-0.01f, 0.01f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-0.005f, 0.008f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-0.01f, 0.01f);
 
-            if (particleMaterial == null)
-            {
-                Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                if (shader == null)
-                    shader = Shader.Find("Universal Render Pipeline/Unlit");
-
-                particleMaterial = new Material(shader);
-                particleMaterial.name = "M_SuspendedParticles_Runtime";
-                particleMaterial.color = particleColor;
-            }
-
-            renderer.sharedMaterial = particleMaterial;
+            if (!ps.isPlaying)
+                ps.Play();
         }
     }
 }

@@ -8,20 +8,12 @@ namespace CetaceanVR.Environment
         public OceanSettings settings;
         public Light sun;
 
-        private void OnEnable()
-        {
-            ApplySettings();
-        }
+        void OnEnable() => ApplySettings();
+        void Update() => ApplySettings();
 
-        private void Update()
+        void ApplySettings()
         {
-            ApplySettings();
-        }
-
-        public void ApplySettings()
-        {
-            if (settings == null)
-                return;
+            if (settings == null) return;
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
@@ -29,14 +21,16 @@ namespace CetaceanVR.Environment
             RenderSettings.fogDensity = settings.fogDensity;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight =
-                settings.ambientColor * settings.ambientIntensity;
+            RenderSettings.ambientLight = settings.ambientColor * settings.ambientIntensity;
+            RenderSettings.reflectionIntensity = 0.08f;
 
             if (sun != null)
             {
                 sun.color = settings.sunColor;
                 sun.intensity = settings.sunIntensity;
                 sun.shadows = LightShadows.Soft;
+                sun.shadowStrength = 0.45f;
+                sun.transform.rotation = Quaternion.Euler(settings.sunRotation);
             }
         }
     }

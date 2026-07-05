@@ -11,22 +11,23 @@ namespace CetaceanVR.Animals
         public Transform viewer;
 
         [Header("Orbit")]
-        public float orbitRadius = 18f;
-        public float orbitHeight = -1.5f;
+        public float orbitRadius = 20f;
+        public float orbitHeight = -2f;
         public bool orbitViewer = true;
 
         [Header("Organic path")]
         public float radiusVariation = 4f;
-        public float depthVariation = 1.2f;
+        public float depthVariation = 1f;
 
         [Header("Steering")]
-        public float turnSpeed = 0.45f;
-        public float waypointReachDistance = 2.5f;
-        public float lookAheadAngle = 0.35f;
+        public float turnSpeed = 0.28f;
+        public float waypointReachDistance = 5f;
+        public float angleStep = 0.55f;
+        public float minimumTargetDistance = 8f;
 
         [Header("Body motion")]
-        public float rollAmount = 1.2f;
-        public float pitchAmount = 0.6f;
+        public float rollAmount = 0.7f;
+        public float pitchAmount = 0.35f;
 
         float angle;
         float noiseSeed;
@@ -36,13 +37,17 @@ namespace CetaceanVR.Animals
         {
             noiseSeed = Random.value * 100f;
 
-            if (viewer != null)
-            {
-                angle = Random.value * Mathf.PI * 2f;
-                currentTarget = GetPoint(angle);
-                transform.position = GetPoint(angle - 0.25f);
-                transform.LookAt(currentTarget, Vector3.up);
-            }
+            if (viewer == null)
+                return;
+
+            angle = Random.value * Mathf.PI * 2f;
+            currentTarget = GetPoint(angle);
+
+            transform.position = GetPoint(angle - 0.35f);
+            transform.rotation = Quaternion.LookRotation(
+                (currentTarget - transform.position).normalized,
+                Vector3.up
+            );
         }
 
         void Update()
@@ -55,37 +60,52 @@ namespace CetaceanVR.Animals
 
         void MoveForwardNaturally()
         {
-            if (Vector3.Distance(transform.position, currentTarget) < waypointReachDistance)
+            float distanceToTarget = Vector3.Distance(transform.position, currentTarget);
+
+            if (distanceToTarget < waypointReachDistance ||
+                Vector3.Dot(transform.forward, (currentTarget - transform.position).normalized) < 0.15f)
             {
-                angle += lookAheadAngle;
-                currentTarget = GetPoint(angle);
+                AdvanceTarget();
             }
 
             Vector3 desiredDirection = (currentTarget - transform.position).normalized;
 
-            if (desiredDirection.sqrMagnitude > 0.01f)
-            {
-                Quaternion desiredRotation = Quaternion.LookRotation(desiredDirection, Vector3.up);
+            Quaternion desiredRotation = Quaternion.LookRotation(desiredDirection, Vector3.up);
 
-                float roll = Mathf.Sin(Time.time * 0.25f) * rollAmount;
-                float pitch = Mathf.Sin(Time.time * 0.18f) * pitchAmount;
+            float roll = Mathf.Sin(Time.time * 0.22f) * rollAmount;
+            float pitch = Mathf.Sin(Time.time * 0.16f) * pitchAmount;
 
-                desiredRotation *= Quaternion.Euler(pitch, 0f, roll);
+            desiredRotation *= Quaternion.Euler(pitch, 0f, roll);
 
-                transform.rotation = Quaternion.Slerp(
-                    transform.rotation,
-                    desiredRotation,
-                    Time.deltaTime * turnSpeed
-                );
-            }
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                desiredRotation,
+                Time.deltaTime * turnSpeed
+            );
 
             transform.position += transform.forward * profile.swimSpeed * Time.deltaTime;
+        }
+
+        void AdvanceTarget()
+        {
+            int safety = 0;
+
+            do
+            {
+                angle += angleStep;
+                currentTarget = GetPoint(angle);
+                safety++;
+            }
+            while (
+                Vector3.Distance(transform.position, currentTarget) < minimumTargetDistance &&
+                safety < 8
+            );
         }
 
         Vector3 GetPoint(float a)
         {
             float radiusNoise = Mathf.PerlinNoise(noiseSeed, a * 0.35f);
-            float depthNoise = Mathf.PerlinNoise(noiseSeed + 50f, a * 0.5f);
+            float depthNoise = Mathf.PerlinNoise(noiseSeed + 50f, a * 0.45f);
 
             float radius = orbitRadius + (radiusNoise - 0.5f) * radiusVariation;
             float y = viewer.position.y + orbitHeight + (depthNoise - 0.5f) * depthVariation;
@@ -93,7 +113,7 @@ namespace CetaceanVR.Animals
             return viewer.position + new Vector3(
                 Mathf.Cos(a) * radius,
                 y,
-                Mathf.Sin(a * 0.9f) * radius
+                Mathf.Sin(a * 0.92f) * radius
             );
         }
     }
